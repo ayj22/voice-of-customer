@@ -1,0 +1,41 @@
+name: ci
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "29 6 * * 1"      # weekly, so newly published vulnerabilities are noticed
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Secrets anywhere in the git history
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --exit-code 1
+      - run: pip install --upgrade "pip>=26.2" && pip install -r requirements-dev.txt
+      - name: Known vulnerabilities in dependencies
+        # Pillow 13.0.0 (ImageMath crash) has no fixed release yet and nothing here calls ImageMath.
+        # Remove this exception once a newer Pillow is out. Every other advisory still fails the build.
+        run: pip-audit --ignore-vuln CVE-2026-137940
+      - name: Risky code patterns
+        run: bandit -q -r agents
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install --upgrade "pip>=26.2" && pip install -r requirements-dev.txt
+      - run: python -m pytest -q
