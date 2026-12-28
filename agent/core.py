@@ -117,13 +117,12 @@ def run(frame: pd.DataFrame, confidence: float = 0.6) -> dict:
                      "order_value_last_4_weeks": float(mine.loc[mine["week"] > last - 4, "order_value"].sum()),
                      "rising": bool(len(before) >= 4 and z > SPIKE)})
     table = pd.DataFrame(rows).sort_values(["rising", "order_value_last_4_weeks"], ascending=False)
-    top = table.iloc[0]
     rising = ", ".join(table.loc[table["rising"], "topic"]) or "none"
     facts = [f"{len(f):,} customer messages; {int(f['needs_review'].sum()):,} need a person to sort them",
              f"Topics rising in the last 2 weeks: {rising}"]
     facts += [f"{r.topic} ({r.owner}): {r.messages_all_weeks:,} messages across all weeks; ${r.order_value_last_4_weeks:,.0f} of orders from those in the last 4 weeks"
               for r in table.itertuples()]
-    return {"table": table, "messages": f, "facts": facts, "item": f"Escalate {top['topic']} to {top['owner']}"}
+    return {"table": table, "messages": f, "facts": facts}
 
 
 def evaluate(seeds) -> list[tuple[str, str]]:

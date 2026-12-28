@@ -4,7 +4,7 @@
 
 A personal project on generated data. It uses no employer's data or code.
 
-![Voice of Customer: main screen](docs/overview.png)
+![Voice of Customer: the decision page](docs/overview.png)
 
 ## Who it is for
 
@@ -26,9 +26,21 @@ flowchart LR
 2. **Messages per week** shows each topic's trend.
 3. **Read a topic** lists its latest messages.
 4. **Waiting for you** holds messages the classifier was unsure of. Choose a topic and press **Learn from my labels**; the classifier retrains for this session.
-5. Approve the escalation.
+5. Decide what to do about a topic on the **Decide** tab.
 
-![Voice of Customer: more of the screen](docs/detail.png)
+![Voice of Customer: the data behind it](docs/detail.png)
+
+## The decision page
+
+One page answers what to do about a complaint topic. It shows:
+
+- the suggestion, its likely range, the strongest reason not to follow it, and what would change the answer
+- every choice against changing nothing, tried on the same 2,000 possible futures, including any choice a rule blocks and what that rule costs
+- each input with its source and strength. Move a slider, or enter a test result, and the page recalculates
+- which test is worth its cost before you commit
+- your decision, kept with its forecast, so you can enter the real result later and see how good the forecasts are
+
+The number of messages and the average order come from the data. Costs and other inputs marked **Weak** are starting assumptions in `decision.py`. Replace them with yours before using a result.
 
 ## Results
 
@@ -85,7 +97,9 @@ Upload a CSV in the sidebar.
 |---|---|
 | `agent/core.py` | The method, the data generator and the evaluation |
 | `agent/app.py` | The screen |
-| `agent/common.py` | Data checks, decision log, brief and its number check |
+| `agent/decision.py` | The choices, inputs, rules and assumed costs of this decision |
+| `agent/decide.py`, `agent/board.py` | The decision engine and the page that draws it |
+| `agent/common.py` | Data checks, brief and its number check |
 | `agent/llm.py` | OpenAI API client |
 | `tests/` | Method, input and app tests |
 
@@ -94,4 +108,5 @@ Upload a CSV in the sidebar.
 - The generated messages use a small set of phrases, so real text will score much lower.
 - A message gets one topic, even when it raises two.
 - The written brief is checked so that every number appears in the computed facts. The check cannot tell whether a correct number sits in the right sentence.
-- The decision log is a local file with no sign-in. Nothing is sent to any other system.
+- Decisions are kept in a local file with no sign-in. On the hosted copy they stay in your own visit. Nothing is sent to any other system.
+- A forecast is only as good as its weakest input. The decision page shows which one that is.

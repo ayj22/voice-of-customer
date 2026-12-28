@@ -28,12 +28,3 @@ class Fake:
 def test_brief_rejects_invented_figures():
     assert common.brief(Fake("Sales rose 999%"), ["Sales were 5"])["source"] == "template"
     assert common.brief(Fake("Sales were 5"), ["Sales were 5"])["source"] == "model"
-
-
-def test_a_decision_needs_a_name_and_a_reason_to_reject(tmp_path):
-    log = tmp_path / "log.jsonl"
-    for decision, who in (("approved", " "), ("rejected", "Sam")):
-        with pytest.raises(ValueError):
-            common.record("a", "item", decision, who, "", log)
-    common.record("a", "item", "approved", "Sam", "", log)
-    assert len(common.history("a", log)) == 1

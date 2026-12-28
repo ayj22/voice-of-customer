@@ -10,7 +10,7 @@ import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from agent import core, look, ui  # noqa: E402
+from agent import board, core, decision, look, ui  # noqa: E402
 from agent.common import DataError  # noqa: E402
 
 st.set_page_config(page_title=core.NAME, page_icon="📮", layout="wide")
@@ -36,42 +36,44 @@ for column, row in zip(st.columns(len(table)), table.itertuples()):
     card.metric(row.topic.title(), f"{row.messages_all_weeks:,}")
     card.caption(f"{row.owner} · " + (":red[**rising**]" if row.rising else "steady"))
 
-st.subheader("Messages per week")
-weekly = messages[~messages["needs_review"]].groupby(["week", "topic"], as_index=False).size()
-st.altair_chart(alt.Chart(weekly).mark_line(point=True, strokeWidth=2, color="#d93a10").encode(
-    x=alt.X("week:O", title="Week", axis=alt.Axis(labelAngle=0)), y=alt.Y("size:Q", title="Messages"),
-    tooltip=["topic", "week", "size"]).properties(width=130, height=130).facet(
-    column=alt.Column("topic:N", sort=list(table["topic"]), title=None)))
+decide_tab, explore_tab = st.tabs(["Decide", "Explore the data"])
+with decide_tab:
+    names = {r.topic: f"{r.topic.title()} (rising)" if r.rising else r.topic.title() for r in table.itertuples()}
+    subject = st.selectbox("Decide about", list(names), format_func=names.get)
+    board.board(decision.build(result, subject))
 
-inbox, queue = st.columns([2, 3])
-with inbox:
-    st.subheader("Read a topic")
-    topic = st.radio("Topic", list(table["topic"]), horizontal=True)
-    latest = messages[(messages["topic"] == topic) & ~messages["needs_review"]].sort_values("week", ascending=False)
-    with st.container(height=380):
-        for row in latest.head(25).itertuples():
-            st.markdown(f"> {ui.md(row.text)}")
-            st.caption(f"Week {int(row.week)} · order ${row.order_value:,.0f}")
-with queue:
-    waiting = messages[messages["needs_review"]]
-    st.subheader(f"Waiting for you ({len(waiting):,})")
-    st.caption("Pick a topic for any of these. The classifier learns from your choices.")
-    edited = st.data_editor(
-        waiting[["message_id", "text", "label"]].head(50), hide_index=True, height=340, width="stretch",
-        disabled=["message_id", "text"],
-        column_config={"label": st.column_config.SelectboxColumn("Your topic", options=list(core.TOPICS))})
-    if st.button("Learn from my labels"):
-        picked = {r.message_id: r.label for r in edited.itertuples() if r.label in core.TOPICS}
-        if picked:
-            mine.update(picked)
-            st.rerun()
-        st.warning("Choose a topic for at least one message first.")
+with explore_tab:
+    st.subheader("Messages per week")
+    weekly = messages[~messages["needs_review"]].groupby(["week", "topic"], as_index=False).size()
+    st.altair_chart(alt.Chart(weekly).mark_line(point=True, strokeWidth=2, color="#d93a10").encode(
+        x=alt.X("week:O", title="Week", axis=alt.Axis(labelAngle=0)), y=alt.Y("size:Q", title="Messages"),
+        tooltip=["topic", "week", "size"]).properties(width=130, height=130).facet(
+        column=alt.Column("topic:N", sort=list(table["topic"]), title=None)))
 
-st.divider()
-left, right = st.columns(2)
-with left:
+    inbox, queue = st.columns([2, 3])
+    with inbox:
+        st.subheader("Read a topic")
+        topic = st.radio("Topic", list(table["topic"]), horizontal=True)
+        latest = messages[(messages["topic"] == topic) & ~messages["needs_review"]].sort_values("week", ascending=False)
+        with st.container(height=380):
+            for row in latest.head(25).itertuples():
+                st.markdown(f"> {ui.md(row.text)}")
+                st.caption(f"Week {int(row.week)} · order ${row.order_value:,.0f}")
+    with queue:
+        waiting = messages[messages["needs_review"]]
+        st.subheader(f"Waiting for you ({len(waiting):,})")
+        st.caption("Pick a topic for any of these. The classifier learns from your choices.")
+        edited = st.data_editor(
+            waiting[["message_id", "text", "label"]].head(50), hide_index=True, height=340, width="stretch",
+            disabled=["message_id", "text"],
+            column_config={"label": st.column_config.SelectboxColumn("Your topic", options=list(core.TOPICS))})
+        if st.button("Learn from my labels"):
+            picked = {r.message_id: r.label for r in edited.itertuples() if r.label in core.TOPICS}
+            if picked:
+                mine.update(picked)
+                st.rerun()
+            st.warning("Choose a topic for at least one message first.")
+
+    st.divider()
     st.subheader("Weekly brief")
     ui.brief(result)
-with right:
-    st.subheader("Escalation")
-    ui.approval(core.NAME, result)

@@ -1,17 +1,12 @@
-"""What every agent shares: data checks, the decision log and a brief that may only use computed figures."""
+"""What every agent shares: data checks and a brief that may only use computed figures."""
 from __future__ import annotations
 
-import json
 import re
-from datetime import datetime, timezone
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from agent.llm import ModelError
-
-LOG = Path(__file__).resolve().parent.parent / "data" / "decisions.jsonl"
 
 
 class DataError(ValueError):
@@ -33,30 +28,6 @@ def require(frame: pd.DataFrame, columns, numeric=(), at_least: int = 1) -> pd.D
     if out[list(columns)].isna().any().any():
         raise DataError("Some required cells are empty.")
     return out
-
-
-def record(agent: str, item: str, decision: str, approver: str, note: str, path: Path | None = None) -> dict:
-    if decision not in ("approved", "rejected"):
-        raise ValueError("A decision is either approved or rejected.")
-    if not approver.strip():
-        raise ValueError("Enter who is making the decision.")
-    if decision == "rejected" and not note.strip():
-        raise ValueError("Say why it was rejected.")
-    path = path or LOG
-    entry = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "agent": agent, "item": item,
-             "decision": decision, "approver": approver.strip(), "note": note.strip()}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry) + "\n")
-    return entry
-
-
-def history(agent: str, path: Path | None = None) -> list[dict]:
-    path = path or LOG
-    if not path.exists():
-        return []
-    rows = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
-    return [r for r in rows if r["agent"] == agent]
 
 
 NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")

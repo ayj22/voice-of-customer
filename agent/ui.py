@@ -1,4 +1,4 @@
-"""Screen parts every page needs: data loading, the brief and the approval form."""
+"""Screen parts every page needs: data loading and the brief."""
 from __future__ import annotations
 
 import os
@@ -53,22 +53,3 @@ def brief(result: dict) -> None:
     st.markdown(f"**{md(out['headline'])}**\n" + "\n".join(f"- {md(p)}" for p in out["points"]))
     st.caption("Written by the model; every figure was checked against the facts." if out["source"] == "model"
                else "Built from the figures. Add OPENAI_API_KEY to .env for a written brief.")
-
-
-def approval(agent: str, result: dict) -> None:
-    st.markdown(f"**{md(result['item'])}**")
-    with st.form("decision", clear_on_submit=True):
-        approver = st.text_input("Your name", max_chars=80)
-        note = st.text_area("Note (required to reject)", max_chars=500)
-        yes, no = st.columns(2)
-        approve = yes.form_submit_button("Approve", type="primary")
-        reject = no.form_submit_button("Reject")
-    if approve or reject:
-        try:
-            common.record(agent, result["item"], "approved" if approve else "rejected", approver, note)
-            st.success("Decision recorded. Nothing is sent to any other system.")
-        except ValueError as exc:
-            st.error(str(exc))
-    log = common.history(agent)
-    if log:
-        st.dataframe(pd.DataFrame(log)[["at", "decision", "item", "approver", "note"]], hide_index=True)
