@@ -2,6 +2,10 @@
 
 **What are customers complaining about, who owns it, and what is getting worse?**
 
+**Business problem:** Complaints are read late and reach the wrong team, so a rising fault is noticed after it has cost orders.
+
+**Method:** **Text classification (NLP)** sorts each message by topic, unsure ones go to a person, and a spike check flags topics that are rising.
+
 A personal project on generated data. It uses no employer's data or code.
 
 ![Customer Feedback: Voice of Customer: the decision page](docs/overview.png)
