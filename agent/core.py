@@ -10,7 +10,7 @@ import pandas as pd
 
 from agent.common import DataError, require
 
-NAME = "Voice of Customer"
+NAME = "Customer Feedback: Voice of Customer"
 TOPICS = {"sizing": "Product team", "delivery": "Fulfilment team", "quality": "Sourcing team",
           "returns": "Customer care", "price": "Pricing team"}
 COLUMNS = ("message_id", "week", "text", "order_value", "label")

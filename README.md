@@ -1,10 +1,10 @@
-# Voice of Customer
+# Customer Feedback: Voice of Customer
 
 **What are customers complaining about, who owns it, and what is getting worse?**
 
 A personal project on generated data. It uses no employer's data or code.
 
-![Voice of Customer: the decision page](docs/overview.png)
+![Customer Feedback: Voice of Customer: the decision page](docs/overview.png)
 
 ## Who it is for
 
@@ -28,7 +28,7 @@ flowchart LR
 4. **Waiting for you** holds messages the classifier was unsure of. Choose a topic and press **Learn from my labels**; the classifier retrains for this session.
 5. Decide what to do about a topic on the **Decide** tab.
 
-![Voice of Customer: the data behind it](docs/detail.png)
+![Customer Feedback: Voice of Customer: the data behind it](docs/detail.png)
 
 ## The decision page
 

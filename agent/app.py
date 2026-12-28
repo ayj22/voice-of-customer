@@ -15,7 +15,7 @@ from agent.common import DataError  # noqa: E402
 
 st.set_page_config(page_title=core.NAME, page_icon="📮", layout="wide")
 ui.load_env()
-look.hero("Voice of Customer", "Read less, fix more: every message gets a topic and an owner, or waits for you.")
+look.hero("Customer Feedback: Voice of Customer", "Read less, fix more: every message gets a topic and an owner, or waits for you.")
 frame = ui.data(st.cache_data(core.generate))
 confidence = st.sidebar.slider("Send to a person below this confidence", 0.3, 0.95, 0.6, step=0.05)
 
