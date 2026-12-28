@@ -14,8 +14,10 @@ STYLE = """<style>
 </style>"""
 
 
-def hero(title: str, caption: str) -> None:
+def hero(title: str, caption: str, problem: str = "") -> None:
     st.html(STYLE)
     with st.container(key="hero"):
         st.title(title)
         st.caption(caption)
+        if problem:
+            st.caption(f"**Business problem:** {problem}")

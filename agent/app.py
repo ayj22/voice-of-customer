@@ -10,14 +10,17 @@ import altair as alt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from agent import board, core, decision, look, ui  # noqa: E402
+from agent import board, chat, core, decision, look, ui  # noqa: E402
 from agent.common import DataError  # noqa: E402
+from agent.notes import NOTES, PROBLEM, tip  # noqa: E402
 
 st.set_page_config(page_title=core.NAME, page_icon="📮", layout="wide")
 ui.load_env()
-look.hero("Customer Feedback: Voice of Customer", "Read less, fix more: every message gets a topic and an owner, or waits for you.")
+look.hero("Customer Feedback: Voice of Customer", "Read less, fix more: every message gets a topic and an owner, or waits for you.", PROBLEM)
+scout = st.container()
 frame = ui.data(st.cache_data(core.generate))
-confidence = st.sidebar.slider("Send to a person below this confidence", 0.3, 0.95, 0.6, step=0.05)
+confidence = st.sidebar.slider("Send to a person below this confidence", 0.3, 0.95, 0.6, step=0.05,
+                               help=tip("Send to a person below this confidence"))
 
 # labels typed into the queue are kept for this session and teach the next run
 mine = st.session_state.setdefault("labels", {})
@@ -33,17 +36,17 @@ except (DataError, ValueError) as exc:
 table, messages = result["table"], result["messages"]
 for column, row in zip(st.columns(len(table)), table.itertuples()):
     card = column.container(border=True)
-    card.metric(row.topic.title(), f"{row.messages_all_weeks:,}")
+    card.metric(row.topic.title(), f"{row.messages_all_weeks:,}", help=tip("Topic"))
     card.caption(f"{row.owner} · " + (":red[**rising**]" if row.rising else "steady"))
 
 decide_tab, explore_tab = st.tabs(["Decide", "Explore the data"])
 with decide_tab:
     names = {r.topic: f"{r.topic.title()} (rising)" if r.rising else r.topic.title() for r in table.itertuples()}
     subject = st.selectbox("Decide about", list(names), format_func=names.get)
-    board.board(decision.build(result, subject))
+    solved = board.board(decision.build(result, subject))
 
 with explore_tab:
-    st.subheader("Messages per week")
+    st.subheader("Messages per week", help=tip("Messages per week"))
     weekly = messages[~messages["needs_review"]].groupby(["week", "topic"], as_index=False).size()
     st.altair_chart(alt.Chart(weekly).mark_line(point=True, strokeWidth=2, color="#d93a10").encode(
         x=alt.X("week:O", title="Week", axis=alt.Axis(labelAngle=0)), y=alt.Y("size:Q", title="Messages"),
@@ -52,7 +55,7 @@ with explore_tab:
 
     inbox, queue = st.columns([2, 3])
     with inbox:
-        st.subheader("Read a topic")
+        st.subheader("Read a topic", help=tip("Read a topic"))
         topic = st.radio("Topic", list(table["topic"]), horizontal=True)
         latest = messages[(messages["topic"] == topic) & ~messages["needs_review"]].sort_values("week", ascending=False)
         with st.container(height=380):
@@ -61,7 +64,7 @@ with explore_tab:
                 st.caption(f"Week {int(row.week)} · order ${row.order_value:,.0f}")
     with queue:
         waiting = messages[messages["needs_review"]]
-        st.subheader(f"Waiting for you ({len(waiting):,})")
+        st.subheader(f"Waiting for you ({len(waiting):,})", help=tip("Waiting for you"))
         st.caption("Pick a topic for any of these. The classifier learns from your choices.")
         edited = st.data_editor(
             waiting[["message_id", "text", "label"]].head(50), hide_index=True, height=340, width="stretch",
@@ -75,5 +78,10 @@ with explore_tab:
             st.warning("Choose a topic for at least one message first.")
 
     st.divider()
-    st.subheader("Weekly brief")
+    st.subheader("Weekly brief", help=tip("Weekly brief"))
     ui.brief(result)
+
+figures = {r.topic.title(): f"{r.messages_all_weeks:,} messages ({'rising' if r.rising else 'steady'}, owner: {r.owner})" for r in table.itertuples()}
+figures["Waiting for you"] = f"{len(waiting):,}"
+with scout:
+    chat.render(solved, NOTES, figures, PROBLEM, result["facts"], ui.connect())

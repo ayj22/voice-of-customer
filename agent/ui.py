@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from agent import common
+from agent import chat, common
 from agent.llm import ModelError, OpenAIModel
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,12 +39,21 @@ def data(sample) -> pd.DataFrame:
         st.stop()
 
 
+def _model_name() -> str:
+    return os.environ.get("AGENTS_MODEL", "gpt-6-luna")
+
+
+def connect():
+    """The model for the chat, or None when no key is set."""
+    return chat.connect(OpenAIModel, _model_name())
+
+
 def brief(result: dict) -> None:
     facts = result["facts"]
     key = tuple(facts)
     if st.button("Write with the OpenAI API", disabled=not os.environ.get("OPENAI_API_KEY")):
         try:
-            model = OpenAIModel(os.environ.get("AGENTS_MODEL", "gpt-6-luna"))
+            model = OpenAIModel(_model_name())
             st.session_state["brief"] = (key, common.brief(model, facts))
         except ModelError as exc:
             st.error(str(exc))
